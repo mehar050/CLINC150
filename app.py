@@ -24,17 +24,15 @@ st.set_page_config(
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent
-ART = BASE_DIR / "artifacts"
+
+# Files are directly inside GitHub repository
+ART = BASE_DIR
 
 st.title("🤖 CLINC150 Intent Classifier")
-st.write("Enter a message to identify the user's intent.")
 
-
-# Check artifacts folder
-if not ART.is_dir():
-    st.error("Artifacts folder not found!")
-    st.write("Application directory:", str(BASE_DIR))
-    st.stop()
+st.write(
+    "Enter a message to identify the user's intent."
+)
 
 
 # ==========================================
@@ -44,19 +42,27 @@ if not ART.is_dir():
 metadata_path = ART / "metadata.json"
 
 if not metadata_path.is_file():
-    st.error("metadata.json was not found inside the artifacts folder.")
+    st.error("metadata.json file not found!")
 
-    st.write("Available files:")
-    st.write([f.name for f in ART.iterdir()])
+    st.write("Application directory:", str(BASE_DIR))
+
+    st.write(
+        "Available files:",
+        [f.name for f in BASE_DIR.iterdir()]
+    )
 
     st.stop()
 
 try:
-    with open(metadata_path, "r", encoding="utf-8") as file:
+    with open(
+        metadata_path,
+        "r",
+        encoding="utf-8"
+    ) as file:
         meta = json.load(file)
 
 except Exception as e:
-    st.error(f"Could not load metadata: {e}")
+    st.error(f"Metadata loading error: {e}")
     st.stop()
 
 
@@ -69,6 +75,7 @@ MODEL_PATH = ART / "best_model_pipeline.joblib"
 
 @st.cache_resource
 def load_model():
+
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(
             f"Model file not found: {MODEL_PATH}"
@@ -90,6 +97,7 @@ except Exception as e:
 # ==========================================
 
 def clean_text(text):
+
     text = str(text).lower().strip()
 
     text = re.sub(
@@ -104,7 +112,11 @@ def clean_text(text):
         text
     )
 
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(
+        r"\s+",
+        " ",
+        text
+    ).strip()
 
 
 # ==========================================
@@ -112,7 +124,11 @@ def clean_text(text):
 # ==========================================
 
 def pretty(label):
-    return str(label).replace("_", " ").title()
+
+    return str(label).replace(
+        "_",
+        " "
+    ).title()
 
 
 # ==========================================
@@ -135,28 +151,40 @@ message = st.text_area(
 # 8. PREDICTION
 # ==========================================
 
-if st.button("🔍 Predict Intent", type="primary"):
+if st.button(
+    "🔍 Predict Intent",
+    type="primary"
+):
 
     cleaned = clean_text(message)
 
     if not cleaned:
-        st.warning("Please enter a message first.")
+
+        st.warning(
+            "Please enter a message first."
+        )
 
     else:
+
         try:
+
             # Predict probabilities
-            probabilities = model.predict_proba([cleaned])[0]
+            probabilities = model.predict_proba(
+                [cleaned]
+            )[0]
 
             # Get top 5 predictions
             top = probabilities.argsort()[::-1][:5]
 
             labels = meta["labels"]
 
-            # Convert predicted labels into readable names
+            # Convert labels into readable names
             def get_intent(index):
+
                 class_label = model.classes_[index]
 
                 if isinstance(labels, dict):
+
                     return pretty(
                         labels.get(
                             str(class_label),
@@ -165,6 +193,7 @@ if st.button("🔍 Predict Intent", type="primary"):
                     )
 
                 if isinstance(labels, list):
+
                     return pretty(
                         labels[int(class_label)]
                     )
@@ -173,17 +202,23 @@ if st.button("🔍 Predict Intent", type="primary"):
 
             # Create results table
             table = pd.DataFrame({
+
                 "Intent": [
-                    get_intent(i) for i in top
+                    get_intent(i)
+                    for i in top
                 ],
+
                 "Confidence": [
-                    probabilities[i] for i in top
+                    probabilities[i]
+                    for i in top
                 ]
+
             })
 
             # Display main prediction
             st.success(
-                f"Predicted Intent: {table['Intent'].iloc[0]}"
+                f"Predicted Intent: "
+                f"{table['Intent'].iloc[0]}"
             )
 
             st.metric(
@@ -192,9 +227,12 @@ if st.button("🔍 Predict Intent", type="primary"):
             )
 
             # Display top 5 predictions
-            st.subheader("Top 5 Predicted Intents")
+            st.subheader(
+                "Top 5 Predicted Intents"
+            )
 
             display_table = table.copy()
+
             display_table["Confidence"] = (
                 display_table["Confidence"].map(
                     lambda x: f"{x:.2%}"
@@ -208,14 +246,19 @@ if st.button("🔍 Predict Intent", type="primary"):
             )
 
             # Display chart
-            st.subheader("Prediction Confidence")
+            st.subheader(
+                "Prediction Confidence"
+            )
 
             st.bar_chart(
                 table.set_index("Intent")["Confidence"]
             )
 
         except Exception as e:
-            st.error(f"Prediction error: {e}")
+
+            st.error(
+                f"Prediction error: {e}"
+            )
 
 
 # ==========================================
